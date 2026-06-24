@@ -1,0 +1,70 @@
+services:
+  # ─── Backend (Node.js + Express) ─────────────────────────────────────────────
+  backend:
+    build: ./backend
+    container_name: auctio-backend
+    ports:
+      - "4000:4000"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - mongo
+      - redis
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    command: npm run dev
+    restart: unless-stopped
+
+  # ─── Frontend (Next.js) ───────────────────────────────────────────────────────
+  frontend:
+    build: ./frontend
+    container_name: auctio-frontend
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./frontend/.env.local
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run dev
+    restart: unless-stopped
+
+  # ─── Analytics (Python FastAPI) ───────────────────────────────────────────────
+  analytics:
+    build: ./analytics
+    container_name: auctio-analytics
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./analytics/.env
+    depends_on:
+      - mongo
+    restart: unless-stopped
+
+  # ─── MongoDB ──────────────────────────────────────────────────────────────────
+  mongo:
+    image: mongo:7.0
+    container_name: auctio-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    restart: unless-stopped
+
+  # ─── Redis ────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7.2-alpine
+    container_name: auctio-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
+  redis_data:
